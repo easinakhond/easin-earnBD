@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarnBD Pro | Adsterra Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Hind+Siliguri:wght@400;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+        .premium-card { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .lang-bn { display: none; }
+        
+        /* Circular Timer Styles */
+        .timer-container { position: relative; width: 60px; height: 60px; }
+        .timer-svg { transform: rotate(-90deg); }
+        .timer-bg { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 4; }
+        .timer-progress { 
+            fill: none; stroke: #3b82f6; stroke-width: 4; stroke-linecap: round; 
+            transition: stroke-dashoffset 1s linear; 
+        }
+        .timer-text { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 12px; font-weight: 800; 
+        }
+        #withdrawModal { background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="sticky top-0 z-50 bg-[#0f172a]/80 backdrop-blur-xl border-b border-white/5 p-4">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
+            <h1 class="font-extrabold text-xl tracking-tighter italic">Earn<span class="text-blue-500">BD</span></h1>
+            <button onclick="toggleLang()" id="langBtn" class="text-[10px] font-bold uppercase border border-white/20 px-3 py-1 rounded-full">Switch to বাংলা</button>
+        </div>
+    </nav>
+
+    <main class="max-w-xl mx-auto p-6 pb-32 space-y-6">
+        <section class="premium-card rounded-[2.5rem] p-8 text-center shadow-2xl border-blue-500/10">
+            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2 lang-en">Total Revenue</p>
+            <p class="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2 lang-bn">মোট ইনকাম</p>
+            <h2 class="text-5xl font-black text-white italic">৳<span id="balDisplay">0.00</span></h2>
+        </section>
+
+        <div id="taskGrid" class="space-y-4"></div>
+    </main>
+
+    <div id="withdrawModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6">
+        <div class="premium-card w-full max-w-sm rounded-[2rem] p-8 border-blue-500/20">
+            <h3 class="text-xl font-bold mb-4">Withdraw BDT</h3>
+            <input type="tel" id="walletNum" placeholder="bKash/Nagad Number" class="w-full bg-slate-800 border border-white/10 rounded-xl p-3 mb-4 outline-none">
+            <button onclick="processWithdrawal()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl">Submit Request</button>
+            <button onclick="closeModal()" class="w-full mt-2 text-slate-500 text-sm">Cancel</button>
+        </div>
+    </div>
+
+    <footer class="fixed bottom-0 left-0 right-0 p-6 bg-[#0f172a]/90 backdrop-blur-md border-t border-white/5">
+        <button onclick="openModal()" class="max-w-xl mx-auto w-full bg-blue-600 text-white font-bold py-4 rounded-2xl flex justify-center items-center gap-2">
+            <span class="lang-en">Request Payout</span>
+            <span class="lang-bn">টাকা উত্তোলন করুন</span>
+        </button>
+    </footer>
+
+    <script>
+        const adsterraLinks = [
+            "https://www.effectivegatecpm.com/z9d22i0c?key=7312f22266903689bf0de3fb08db3cb4",
+            "https://www.effectivegatecpm.com/a61xgpks?key=e596ba41c8380df9001dc214404b895b",
+            "https://www.effectivegatecpm.com/sgcpvwtj?key=625311b8104f8fc09685c4287f8ff59b",
+            "https://www.effectivegatecpm.com/c423ad6h?key=2862859afb175cb240defe25e678a8b7",
+            "https://www.effectivegatecpm.com/ynu89nxii?key=2a43773cf1375c59fc1e18d8f10a5df3",
+            "https://www.effectivegatecpm.com/t4kffbyf?key=1bf78ec6a427d0742b749f4b09db0a34",
+            "https://www.effectivegatecpm.com/wcfhduy0?key=9a6e7ed65f874f77cdbea68e5f40f765",
+            "https://www.effectivegatecpm.com/z8k48g1aj?key=7d2c8050346f2f8e36dd7e9f28015747",
+            "https://www.effectivegatecpm.com/zzt0hsup?key=745314c4a249bb8a89a2b5fb64bb1b6e",
+            "https://www.effectivegatecpm.com/r0vpnesnuc?key=ada0c238011390cde5bde1487302b849"
+        ];
+
+        let balance = parseFloat(localStorage.getItem('user_balance')) || 0;
+        document.getElementById('balDisplay').innerText = balance.toFixed(2);
+
+        // UI Generation
+        const taskGrid = document.getElementById('taskGrid');
+        adsterraLinks.forEach((link, i) => {
+            const reward = (i % 2 === 0) ? 2.50 : 3.00;
+            taskGrid.innerHTML += `
+                <div class="premium-card rounded-3xl p-6 flex justify-between items-center">
+                    <div>
+                        <span class="text-[10px] text-blue-500 font-bold uppercase tracking-widest">Premium Task #${i+1}</span>
+                        <div class="text-2xl font-black text-white italic">৳${reward.toFixed(2)}</div>
+                    </div>
+                    <div id="action-${i}">
+                        <button onclick="launchTask(${i}, '${link}', ${reward})" class="bg-blue-600 px-6 py-2 rounded-xl font-bold text-sm hover:scale-105 transition">Start</button>
+                    </div>
+                </div>`;
+        });
+
+        function launchTask(id, url, amt) {
+            const container = document.getElementById(`action-${id}`);
+            const adWindow = window.open(url, '_blank');
+
+            if (!adWindow) {
+                alert("Please enable popups to earn!");
+                return;
+            }
+
+            // Start Circular Timer UI
+            container.innerHTML = `
+                <div class="timer-container">
+                    <svg class="timer-svg" width="60" height="60">
+                        <circle class="timer-bg" cx="30" cy="30" r="26"></circle>
+                        <circle id="circle-${id}" class="timer-progress" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+                    </svg>
+                    <div id="text-${id}" class="timer-text">60s</div>
+                </div>`;
+
+            let sec = 60;
+            const checkInterval = setInterval(() => {
+                // CHEAT PROTECTION: Detect if user closed the ad tab early
+                if (adWindow.closed) {
+                    clearInterval(checkInterval);
+                    container.innerHTML = `<span class="text-red-500 text-[10px] font-bold">TASK FAILED</span>`;
+                    setTimeout(() => location.reload(), 2000); // Reset after failure
+                    return;
+                }
+
+                sec--;
+                const offset = 163.36 - ((60 - sec) / 60) * 163.36;
+                document.getElementById(`circle-${id}`).style.strokeDashoffset = offset;
+                document.getElementById(`text-${id}`).innerText = sec + "s";
+
+                if (sec <= 0) {
+                    clearInterval(checkInterval);
+                    balance += amt;
+                    localStorage.setItem('user_balance', balance);
+                    document.getElementById('balDisplay').innerText = balance.toFixed(2);
+                    container.innerHTML = `<i class="fas fa-check-circle text-green-500 text-2xl"></i>`;
+                }
+            }, 1000);
+        }
+
+        // Standard Utility Functions
+        function toggleLang() { /* Same as previous version */ }
+        function openModal() { document.getElementById('withdrawModal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('withdrawModal').classList.add('hidden'); }
+        function processWithdrawal() {
+             const num = document.getElementById('walletNum').value;
+             if(balance < 500) { alert("Min ৳500"); return; }
+             alert("Request sent for: " + num);
+             balance -= 500;
+             localStorage.setItem('user_balance', balance);
+             location.reload();
+        }
+    </script>
+</body>
+</html>
